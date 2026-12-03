@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from templates import estimated_models, modelmanager as mm
 import time
-from logging_logic import log_execution_time
+from logging_logic import log_execution_time, record_vital_event
 from config import DEMOSConfig, get_config
 from templates.utils.models import columns_in_formula
 
@@ -42,7 +42,8 @@ def fatality(persons, households, relational_adjustment_mapping, graveyard):
     Notes
     -----
     - Modifies `persons.MAR`, `persons.relate`, and removes rows from `persons` and `households` tables.
-    - Adds rows to the `graveyard` table for deceased individuals.
+    - Adds rows to the `graveyard` table for deceased individuals, with the year of death in `death_year`.
+    - Records the number of deaths in the `vital_events` table (event "deaths").
     - Updates marital status: surviving spouses/partners become widowed.
     - If a household head dies, a partner or the oldest remaining member becomes the new head.
     - The `relate` column for all household members is updated using the mapping table.
@@ -164,9 +165,12 @@ def fatality(persons, households, relational_adjustment_mapping, graveyard):
     ] = 0
 
     # Finally, remove dead people from the persons dataframe and move them to graveyard
+    year = orca.get_injectable("year")
     dead_people = persons.local.loc[fatality_list_idx].copy()
+    dead_people["death_year"] = year
     graveyard.local = pd.concat([graveyard.local, dead_people])
     persons.local = persons.local[~fatality_list_idx]
+    record_vital_event(year, "deaths", len(dead_people))
 
     # TODO: This needs to be reevaluated after the refactoring
     spouses_per_hh = (persons.relate == 1).groupby(persons.household_id).sum()
@@ -175,7 +179,7 @@ def fatality(persons, households, relational_adjustment_mapping, graveyard):
     ]
     households.local = households.local.reindex(sorted(persons.household_id.unique()))
 
-    log_execution_time(start_time, orca.get_injectable("year"), "mortality")
+    log_execution_time(start_time, year, "mortality")
 
 
 # TODO: Refactor this
