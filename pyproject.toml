@@ -35,6 +35,9 @@ packages = ["demos"]
 Homepage = "https://github.com/NatLabRockies/DEMOS"
 
 [project.optional-dependencies]
+parquet = [
+    "pyarrow",
+]
 reporting = [
     "ipykernel",
     "matplotlib",
