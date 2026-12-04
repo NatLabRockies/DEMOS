@@ -154,6 +154,12 @@ class DEMOSConfig(BaseModel):
     output_dir: str = "../data/output"
     #: Name of output HDF5 file. Defaults to `demos_output_{forecast_year}.h5`.
     output_fname: str = None
+    #: Output file format (`"h5"` or `"parquet"`). Defaults to `"h5"`.
+    output_format: Literal["h5", "parquet"] = "h5"
+    #: Compression codec used when `output_format` is `"parquet"`.
+    output_parquet_compression: Literal["zstd", "snappy", "gzip", "none"] = "zstd"
+    #: Optional per-table list of columns to write when `output_format` is `"parquet"`.
+    output_columns: Optional[dict[str, list[str]]] = None
     #: List of orca tables to include in output
     output_tables: list[str] = None
     #: Path to directory with calibration models
@@ -189,12 +195,16 @@ class DEMOSConfig(BaseModel):
     income_module_config: IncomeModuleConfig = Field(default_factory=IncomeModuleConfig)
 
     def model_post_init(self, __context) -> None:
-        if self.output_fname is None:
-            self.output_fname = (
-                f"{self.output_dir}/demos_output_{self.forecast_year}.h5"
-            )
+        if self.output_format == "h5":
+            if self.output_fname is None:
+                self.output_fname = (
+                    f"{self.output_dir}/demos_output_{self.forecast_year}.h5"
+                )
+                os.makedirs(self.output_dir, exist_ok=True)
+                logger.info(f"Output file set to default: {self.output_fname}")
+        else:
             os.makedirs(self.output_dir, exist_ok=True)
-            logger.info(f"Output file set to default: {self.output_fname}")
+            logger.info(f"Parquet output directory set to: {self.output_dir}")
 
         if self.output_tables is None:
             self.output_tables = []
