@@ -20,6 +20,7 @@ def run():
     # Initialization
     mm.initialize(CONFIG.calibrated_models_dir)
     orca.add_table("run_times", pd.DataFrame())
+    orca.add_table("vital_events", pd.DataFrame())
     orca.add_table("marital_rebalanced", pd.DataFrame())
     orca.add_table("marital_status_output", pd.DataFrame())
 

@@ -4,7 +4,7 @@ import pandas as pd
 from templates.utils.models import columns_in_formula
 from templates import estimated_models, modelmanager as mm
 import time
-from logging_logic import log_execution_time
+from logging_logic import log_execution_time, record_vital_event
 from config import DEMOSConfig, get_config
 
 STEP_NAME = "birth"
@@ -68,6 +68,7 @@ def birth(persons, households, get_new_person_id):
     Notes
     -----
     - Adds new rows to the persons table for each birth event.
+    - Records the number of births in the `vital_events` table (event "births").
     - Babies are assigned default values for most attributes.
     - Race is assigned based on household head if all members share the same race; otherwise, "other".
     - Some attributes may be duplicated or missing if not set in input data.
@@ -117,6 +118,7 @@ def birth(persons, households, get_new_person_id):
 
     # Finally add babies to persons table
     persons.local = pd.concat([persons.local, babies])
+    record_vital_event(orca.get_injectable("year"), "births", len(babies))
 
     log_execution_time(start_time, orca.get_injectable("year"), "birth")
 

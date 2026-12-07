@@ -26,6 +26,26 @@ class _StdoutToLoguru:
         self._buf = ""
 
 
+def record_vital_event(year, event, count):
+    """
+    Append the number of simulated events of one type in a year to the
+    `vital_events` table (columns: year, event, count).
+
+    Used to report simulated births and deaths, which are otherwise not kept
+    in the output, so they can be compared against observed counts.
+    """
+    vital_table = orca.get_table("vital_events")
+    vital_table.local = pd.concat(
+        [
+            vital_table.local,
+            pd.DataFrame(
+                [[year, event, int(count)]], columns=["year", "event", "count"]
+            ),
+        ],
+        ignore_index=True,
+    )
+
+
 def log_execution_time(start_time, year, module_name):
     now = time.time()
     run_table = orca.get_table("run_times")

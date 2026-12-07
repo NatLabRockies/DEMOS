@@ -20,7 +20,8 @@ modules = [
 output_tables = [
     "persons",
     "households",
-    "run_times"
+    "run_times",
+    "vital_events"
 ]
 initialize_empty_tables = [
     "graveyard",
