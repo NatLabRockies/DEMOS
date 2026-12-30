@@ -45,7 +45,7 @@ def employment(persons):
         `orca.run(['employment'], iter_vars=[...])`
     """
     start_time = time.time()
-
+    print(persons.local.worker.sum())
     # Load calibration config
     demos_config: DEMOSConfig = get_config()
     module_config: EmploymentModuleConfig = demos_config.employment_module_config
@@ -75,11 +75,20 @@ def employment(persons):
 
     # Updating working status and income
     persons.local.loc[reindexed_exit_workforce == 1, "worker"] = 0
-    persons.local.loc[reindexed_exit_workforce == 1, "earning"] = 0
+    #persons.local.loc[reindexed_exit_workforce == 1, "earning"] = 0
+    # Age-based retirement mask
+    age_65_plus = persons.local["age"] >= 65
+    # Case 1: Exit workforce AND age < 65 → earning = 0
+    persons.local.loc[(reindexed_exit_workforce == 1) & (~age_65_plus), "earning"] = 0
+    # Case 2: Exit workforce AND age ≥ 65 → earning = 80% of prior income
+    persons.local.loc[(reindexed_exit_workforce == 1) & age_65_plus, "earning"] = (
+        0.8 * persons.local.loc[(reindexed_exit_workforce == 1) & age_65_plus, "earning"]
+    ).round().astype("int64")
     persons.local.loc[reindexed_remain_unemployed == 0, "worker"] = 1
     persons.local.loc[reindexed_remain_unemployed == 0, "earning"] = (
         persons["new_earning"].loc[reindexed_remain_unemployed == 0].values
     )
+    print(persons.local.worker.sum())
 
     log_execution_time(start_time, orca.get_injectable("year"), STEP_NAME)
 
@@ -216,6 +225,8 @@ def run_simultaenous_calibration(
     momentum_weight = config.momentum_weight
     total_iterations = 0
     error = abs(predicted_total_workers - observed_workers)
+    print(f"Predicted workers: {predicted_total_workers}")
+    print(f"Observed workers: {observed_workers}")
     while error > config.tolerance and total_iterations < config.max_iter:
         logger.info(
             f"Simultaneous Calibration: Iteration {total_iterations} error: {error}"
